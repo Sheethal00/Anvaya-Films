@@ -28,7 +28,7 @@ about copy, and pricing are still placeholder — all clearly marked in
 ## Repo structure
 
 ```
-willow-and-light/
+anvaya-films/
 ├── CLAUDE.md               # this file
 ├── README.md               # human-facing setup + customization guide
 ├── .gitignore
@@ -38,18 +38,23 @@ willow-and-light/
 ├── postcss.config.js
 ├── index.html              # Vite entry HTML, sets <title> and meta description
 └── src/
-    ├── main.jsx             # React root, mounts <App /> into #root
-    ├── index.css            # Tailwind directives + smooth-scroll base styles
-    └── App.jsx               # Entire site: nav, hero, portfolio, about,
-                               # pricing, contact, footer — single component,
-                               # default export, no required props
+    ├── main.jsx              # React root, mounts <App /> into #root
+    ├── index.css             # Tailwind directives + smooth-scroll base styles
+    ├── theme.js              # shared COLORS, fontStyles, injectThemeFonts()
+    ├── App.jsx                # Top-level router (site vs quote view) +
+    │                          # MarketingSite component: nav, hero, portfolio,
+    │                          # about, pricing, contact, footer
+    └── QuotationBuilder.jsx  # Internal quotation tool: client/event/service
+                               # form + live branded preview + print export
 ```
 
-There is currently no `src/components/` split — everything lives in
-`App.jsx` as one component with helper subcomponents (`SprocketRow`,
-`useReducedMotion`) defined inline above it. If the file grows unwieldy,
-splitting into `src/components/{Nav,Hero,Portfolio,About,Pricing,Contact,Footer}.jsx`
-is a reasonable refactor — keep `App.jsx` as the composition root.
+There is currently no `src/components/` split for the marketing site — the
+`MarketingSite` function in `App.jsx` contains nav/hero/portfolio/about/
+pricing/contact/footer as one component with helper subcomponents
+(`SprocketRow`, `useReducedMotion`) defined inline above it. If it grows
+unwieldy, splitting into `src/components/{Nav,Hero,Portfolio,About,Pricing,Contact,Footer}.jsx`
+is a reasonable refactor — keep `MarketingSite` as the composition root.
+`QuotationBuilder.jsx` is already a separate file/concern.
 
 ## Commands
 
@@ -114,3 +119,12 @@ these exact strings:
 4. Add real pricing and package details.
 5. Consider adding an `og:image` / social preview meta tags to
    `index.html` once real photography is in place.
+6. Quotation Builder follow-ups (see `src/QuotationBuilder.jsx`):
+   - Persist quotations (currently everything resets on refresh — no
+     backend/storage yet).
+   - Auto-increment `quoteNumber` from a real counter instead of random.
+   - Add a proper PDF export (e.g. via a library) instead of relying on
+     the browser print dialog.
+   - Wire up the rest of the earlier requirements list: cameraman
+     assignment/notifications, event reminders, deliverables tracking,
+     and the accounts (expenses/P&L) section — these aren't built yet.

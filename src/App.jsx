@@ -23,17 +23,10 @@ import {
   Check,
   Menu,
   X,
+  FileText,
 } from "lucide-react";
-
-// ---------- Design tokens (Garden Romance theme) ----------
-const COLORS = {
-  ivory: "#F6F5EF",
-  blush: "#DCE5D4", // soft sage-green (replaces blush pink in this theme)
-  champagne: "#D8B978", // gold accent
-  sage: "#8FA37E", // mid green accent
-  ink: "#384030", // deep botanical green, used as primary text / dark sections
-  rose: "#7C8F6F", // muted green, used for script accents (replaces dusty rose)
-};
+import { COLORS, fontStyles, injectThemeFonts } from "./theme.js";
+import QuotationBuilder from "./QuotationBuilder.jsx";
 
 const NAV_LINKS = [
   { id: "portfolio", label: "Portfolio" },
@@ -130,7 +123,7 @@ function useReducedMotion() {
   return reduced;
 }
 
-export default function WeddingPhotographySite() {
+function MarketingSite({ onOpenQuotation }) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeFilter, setActiveFilter] = useState("All");
@@ -141,14 +134,7 @@ export default function WeddingPhotographySite() {
 
   // Inject Google Fonts once
   useEffect(() => {
-    const id = "willow-light-fonts";
-    if (document.getElementById(id)) return;
-    const link = document.createElement("link");
-    link.id = id;
-    link.rel = "stylesheet";
-    link.href =
-      "https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,500&family=Jost:wght@300;400;500;600&family=Parisienne&display=swap";
-    document.head.appendChild(link);
+    injectThemeFonts();
   }, []);
 
   useEffect(() => {
@@ -178,9 +164,7 @@ export default function WeddingPhotographySite() {
     setForm({ name: "", email: "", date: "", message: "" });
   };
 
-  const serif = { fontFamily: "'Fraunces', serif" };
-  const script = { fontFamily: "'Parisienne', cursive" };
-  const sans = { fontFamily: "'Jost', sans-serif" };
+  const { serif, script, sans } = fontStyles;
 
   return (
     <div style={{ ...sans, backgroundColor: COLORS.ivory, color: COLORS.ink }} className="min-h-screen w-full">
@@ -220,6 +204,14 @@ export default function WeddingPhotographySite() {
             >
               Book a Date
             </button>
+            <button
+              onClick={onOpenQuotation}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm border transition-transform hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#C9A876]"
+              style={{ borderColor: COLORS.ink, color: COLORS.ink }}
+            >
+              <FileText size={14} />
+              Get a Quote
+            </button>
           </div>
 
           <button
@@ -248,6 +240,14 @@ export default function WeddingPhotographySite() {
               style={{ backgroundColor: COLORS.ink, color: COLORS.ivory }}
             >
               Book a Date
+            </button>
+            <button
+              onClick={onOpenQuotation}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm border w-fit"
+              style={{ borderColor: COLORS.ink, color: COLORS.ink }}
+            >
+              <FileText size={14} />
+              Get a Quote
             </button>
           </div>
         )}
@@ -644,4 +644,20 @@ export default function WeddingPhotographySite() {
       </footer>
     </div>
   );
+}
+
+// ---------- Top-level app: routes between the marketing site and the ----------
+// ---------- internal quotation builder tool. No router library needed --------
+// ---------- for a two-view app — plain state is enough.                ------
+export default function App() {
+  const [view, setView] = useState("site"); // "site" | "quote"
+
+  useEffect(() => {
+    injectThemeFonts();
+  }, []);
+
+  if (view === "quote") {
+    return <QuotationBuilder onBack={() => setView("site")} />;
+  }
+  return <MarketingSite onOpenQuotation={() => setView("quote")} />;
 }

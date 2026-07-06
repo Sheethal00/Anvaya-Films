@@ -21,6 +21,16 @@ npm run build
 npm run preview
 ```
 
+## Features
+
+- One-page marketing site (portfolio, about, packages, contact)
+- **Quotation Builder** — click "Get a Quote" in the nav to open an internal
+  tool for building branded quotations: add one or more events, pick services
+  per event from an editable master price list, and get a live preview
+  styled to match Anvaya's quotation format. Use the Print button to export
+  as PDF via the browser's print dialog. See `src/QuotationBuilder.jsx` for
+  customization notes (default services/prices, payment details, terms).
+
 ## Customizing
 
 Open `src/App.jsx` — every placeholder is marked with a comment:
