@@ -43,10 +43,129 @@ const DEFAULT_PAYMENT = {
   ifsc: "KKBK0008066",
 };
 
-const DEFAULT_TERMS = `Deliverable: All deliverables will be given within a period of 45 days.
-Payment: 50% of the total package to be paid on the date of booking, remaining 50% on the day of the event.
-Cancellation: Advance amount is non-refundable if the client cancels the event or services.
+const DEFAULT_TERMS = `Timeline: All deliverables will be handed over within 45 days of the event.
+Payment: 50% of the total package is due on the date of booking, the remaining 50% on the day of the event.
+Cancellation: The advance amount is non-refundable if the client cancels the event or services.
 Copyright: Anvaya Films retains copyright to all photos and videos captured; selected work may be used for portfolio and promotional purposes.`;
+
+// Event → sub-event hierarchy. `id`s here are what event.eventType /
+// event.subEventType store, and what DELIVERABLES_MAP keys off of.
+const EVENT_TYPES = [
+  {
+    id: "engagement",
+    label: "Engagement",
+    subEvents: [
+      { id: "ring_ceremony", label: "Ring Ceremony" },
+      { id: "roka", label: "Roka" },
+    ],
+  },
+  {
+    id: "pre_wedding",
+    label: "Pre-Wedding Shoot",
+    subEvents: [
+      { id: "outdoor", label: "Outdoor Shoot" },
+      { id: "studio", label: "Studio Shoot" },
+    ],
+  },
+  {
+    id: "wedding_functions",
+    label: "Wedding Functions",
+    subEvents: [
+      { id: "haldi", label: "Haldi" },
+      { id: "mehendi", label: "Mehendi" },
+      { id: "sangeet", label: "Sangeet" },
+      { id: "wedding_ceremony", label: "Wedding Ceremony" },
+    ],
+  },
+  {
+    id: "reception",
+    label: "Reception",
+    subEvents: [{ id: "reception_evening", label: "Reception" }],
+  },
+];
+
+// Default deliverable text per service, used as the base for every
+// sub-event below. Pass overrides to `withDeliverables` to change or drop
+// (set to undefined) a service's deliverable for a specific sub-event.
+const BASE_SERVICE_DELIVERABLES = {
+  candid_photo: ["Edited candid photos", "Online gallery"],
+  semi_candid_photo: ["Edited semi-candid photos", "Online gallery"],
+  traditional_photo: ["Traditional photo prints"],
+  cinematic_video: ["Cinematic highlight video"],
+  traditional_video: ["Full traditional video"],
+  drone: ["Aerial photos & video"],
+  reel: ["Same-day teaser reel"],
+  album: ["Premium photo album"],
+};
+
+function withDeliverables(overrides = {}) {
+  return { ...BASE_SERVICE_DELIVERABLES, ...overrides };
+}
+
+// event.eventType -> event.subEventType -> service.id -> deliverables[]
+const DELIVERABLES_MAP = {
+  engagement: {
+    ring_ceremony: withDeliverables({
+      album: ["Mini engagement album (20 pages)"],
+    }),
+    roka: withDeliverables({ album: undefined, drone: undefined }),
+  },
+  pre_wedding: {
+    outdoor: withDeliverables({
+      cinematic_video: ["Pre-wedding cinematic film (2–3 min)"],
+      album: undefined,
+    }),
+    studio: withDeliverables({ drone: undefined, album: undefined }),
+  },
+  wedding_functions: {
+    haldi: withDeliverables({ album: undefined, drone: undefined }),
+    mehendi: withDeliverables({ album: undefined, drone: undefined }),
+    sangeet: withDeliverables({ album: undefined }),
+    wedding_ceremony: withDeliverables({
+      album: ["Premium wedding album (12x36, 30 pages)"],
+      cinematic_video: ["Wedding cinematic film (5–8 min)"],
+    }),
+  },
+  reception: {
+    reception_evening: withDeliverables({
+      album: ["Reception album (12x36, 20 pages)"],
+      cinematic_video: ["Reception highlight film (3–5 min)"],
+    }),
+  },
+};
+
+function eventTypeInfo(eventType) {
+  return EVENT_TYPES.find((et) => et.id === eventType);
+}
+
+function subEventInfo(eventType, subEventType) {
+  return eventTypeInfo(eventType)?.subEvents.find((se) => se.id === subEventType);
+}
+
+function eventLabel(evt) {
+  const et = eventTypeInfo(evt.eventType);
+  if (!et) return "—";
+  const se = subEventInfo(evt.eventType, evt.subEventType);
+  return se ? `${et.label} – ${se.label}` : et.label;
+}
+
+// Deliverables for one event: union (deduped, in service order) of the
+// mapped deliverables for every service selected on that event.
+function getEventDeliverables(evt) {
+  const subMap = DELIVERABLES_MAP[evt.eventType]?.[evt.subEventType];
+  if (!subMap) return [];
+  const seen = new Set();
+  const items = [];
+  evt.serviceIds.forEach((sid) => {
+    (subMap[sid] || []).forEach((d) => {
+      if (!seen.has(d)) {
+        seen.add(d);
+        items.push(d);
+      }
+    });
+  });
+  return items;
+}
 
 let idCounter = 1;
 const nextId = (prefix) => `${prefix}_${idCounter++}_${Date.now()}`;
@@ -54,6 +173,30 @@ const nextId = (prefix) => `${prefix}_${idCounter++}_${Date.now()}`;
 function formatCurrency(n) {
   if (Number.isNaN(n)) return "0";
   return n.toLocaleString("en-IN");
+}
+
+// Terms are stored as one "Label: sentence" per line so they can be edited
+// as plain text, but rendered as a labeled list instead of a single dense
+// paragraph.
+function parseTerms(text) {
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const idx = line.indexOf(":");
+      if (idx === -1) return { label: "", body: line };
+      return { label: line.slice(0, idx).trim(), body: line.slice(idx + 1).trim() };
+    });
+}
+
+function SectionLabel({ children }) {
+  return (
+    <p className="flex items-center gap-2 text-xs uppercase tracking-widest opacity-50 mb-2">
+      <span className="inline-block w-3 h-[2px] shrink-0" style={{ backgroundColor: COLORS.champagne }} />
+      {children}
+    </p>
+  );
 }
 
 export default function QuotationBuilder({ onBack }) {
@@ -76,12 +219,9 @@ export default function QuotationBuilder({ onBack }) {
   const [showServiceEditor, setShowServiceEditor] = useState(false);
 
   const [events, setEvents] = useState([
-    { id: nextId("evt"), name: "", date: "", serviceIds: [] },
+    { id: nextId("evt"), eventType: "", subEventType: "", date: "", serviceIds: [] },
   ]);
 
-  const [deliverables, setDeliverables] = useState(
-    "1 Cinematic Video, Edited Candid Photos, Online Gallery"
-  );
   const [terms, setTerms] = useState(DEFAULT_TERMS);
   const [payment, setPayment] = useState(DEFAULT_PAYMENT);
 
@@ -90,7 +230,7 @@ export default function QuotationBuilder({ onBack }) {
   const addEvent = () => {
     setEvents((evts) => [
       ...evts,
-      { id: nextId("evt"), name: "", date: "", serviceIds: [] },
+      { id: nextId("evt"), eventType: "", subEventType: "", date: "", serviceIds: [] },
     ]);
   };
 
@@ -100,6 +240,10 @@ export default function QuotationBuilder({ onBack }) {
 
   const updateEvent = (id, patch) => {
     setEvents((evts) => evts.map((e) => (e.id === id ? { ...e, ...patch } : e)));
+  };
+
+  const updateEventType = (id, eventType) => {
+    updateEvent(id, { eventType, subEventType: "" });
   };
 
   const toggleEventService = (eventId, serviceId) => {
@@ -157,6 +301,32 @@ export default function QuotationBuilder({ onBack }) {
 
   const total = manualTotal !== null ? manualTotal : computedTotal;
 
+  // Deliverables are derived, not typed: event -> sub-event -> service maps
+  // to a fixed deliverable list (DELIVERABLES_MAP above). Each event's
+  // deliverables are the union of its selected services' mapped items;
+  // the quote-level list dedupes across all events.
+  const eventDeliverables = useMemo(() => {
+    const map = {};
+    events.forEach((evt) => {
+      map[evt.id] = getEventDeliverables(evt);
+    });
+    return map;
+  }, [events]);
+
+  const aggregatedDeliverables = useMemo(() => {
+    const seen = new Set();
+    const items = [];
+    events.forEach((evt) => {
+      (eventDeliverables[evt.id] || []).forEach((d) => {
+        if (!seen.has(d)) {
+          seen.add(d);
+          items.push(d);
+        }
+      });
+    });
+    return items;
+  }, [events, eventDeliverables]);
+
   const handlePrint = () => window.print();
 
   const inputStyle = {
@@ -173,6 +343,11 @@ export default function QuotationBuilder({ onBack }) {
           .no-print { display: none !important; }
           .print-area { box-shadow: none !important; margin: 0 !important; border-radius: 0 !important; }
           body { background: white !important; }
+        }
+        .print-area, .print-area * {
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+          color-adjust: exact !important;
         }
       `}</style>
 
@@ -308,13 +483,35 @@ export default function QuotationBuilder({ onBack }) {
                     )}
                   </div>
                   <div className="grid grid-cols-2 gap-3 mb-3">
-                    <input
-                      value={evt.name}
-                      onChange={(e) => updateEvent(evt.id, { name: e.target.value })}
-                      placeholder="Event name (e.g. Wedding Ceremony)"
-                      className="col-span-2 px-3 py-2 rounded-sm text-sm"
+                    <select
+                      value={evt.eventType}
+                      onChange={(e) => updateEventType(evt.id, e.target.value)}
+                      className="px-3 py-2 rounded-sm text-sm"
                       style={inputStyle}
-                    />
+                    >
+                      <option value="">Select event…</option>
+                      {EVENT_TYPES.map((et) => (
+                        <option key={et.id} value={et.id}>
+                          {et.label}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={evt.subEventType}
+                      onChange={(e) => updateEvent(evt.id, { subEventType: e.target.value })}
+                      disabled={!evt.eventType}
+                      className="px-3 py-2 rounded-sm text-sm disabled:opacity-40"
+                      style={inputStyle}
+                    >
+                      <option value="">
+                        {evt.eventType ? "Select sub-event…" : "Select event first"}
+                      </option>
+                      {(eventTypeInfo(evt.eventType)?.subEvents || []).map((se) => (
+                        <option key={se.id} value={se.id}>
+                          {se.label}
+                        </option>
+                      ))}
+                    </select>
                     <input
                       type="date"
                       value={evt.date}
@@ -343,6 +540,24 @@ export default function QuotationBuilder({ onBack }) {
                       );
                     })}
                   </div>
+                  {evt.serviceIds.length > 0 && (
+                    <div className="mt-3 pt-3 border-t" style={{ borderColor: `${COLORS.ink}15` }}>
+                      <p className="text-xs opacity-50 mb-1">Deliverables (from mapping)</p>
+                      {eventDeliverables[evt.id]?.length ? (
+                        <ul className="text-xs opacity-80 list-disc list-inside">
+                          {eventDeliverables[evt.id].map((d) => (
+                            <li key={d}>{d}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-xs opacity-40 italic">
+                          {evt.eventType && evt.subEventType
+                            ? "No deliverables mapped for this combination yet."
+                            : "Select an event and sub-event to see mapped deliverables."}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -402,16 +617,22 @@ export default function QuotationBuilder({ onBack }) {
             <h2 style={{ ...serif, color: COLORS.ink }} className="text-xl italic">
               Deliverables &amp; total
             </h2>
-            <label className="text-xs">
-              Deliverables
-              <textarea
-                value={deliverables}
-                onChange={(e) => setDeliverables(e.target.value)}
-                rows={2}
-                className="w-full mt-1 px-3 py-2 rounded-sm text-sm resize-none"
-                style={inputStyle}
-              />
-            </label>
+            <div>
+              <p className="text-xs opacity-50 mb-1">
+                Deliverables (auto-computed from event / sub-event / service mapping)
+              </p>
+              {aggregatedDeliverables.length ? (
+                <ul className="text-sm opacity-80 list-disc list-inside">
+                  {aggregatedDeliverables.map((d) => (
+                    <li key={d}>{d}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm opacity-40 italic">
+                  No deliverables yet — select an event, sub-event, and services above.
+                </p>
+              )}
+            </div>
 
             <div className="flex items-center gap-3">
               <label className="text-xs flex-1">
@@ -480,22 +701,28 @@ export default function QuotationBuilder({ onBack }) {
         {/* ---------- PREVIEW (this is what prints) ---------- */}
         <div className="lg:sticky lg:top-24">
           <div
-            className="print-area bg-white rounded-sm p-8 shadow-xl"
-            style={{ border: `1px solid ${COLORS.ink}15` }}
+            className="print-area rounded-sm shadow-xl overflow-hidden"
+            style={{ backgroundColor: COLORS.ivory, border: `1px solid ${COLORS.champagne}66` }}
           >
-            <div className="flex items-start justify-between mb-6">
+            {/* Letterhead band */}
+            <div
+              className="px-8 py-6 flex items-start justify-between"
+              style={{ backgroundColor: COLORS.ink }}
+            >
               <div>
-                <p style={{ ...serif, color: COLORS.ink }} className="text-3xl italic">
+                <p style={{ ...serif, color: COLORS.champagne }} className="text-3xl italic">
                   Anvaya Films
                 </p>
-                <p className="text-xs opacity-50 mt-1">No. {quoteNumber || "—"}</p>
-                <p className="text-xs opacity-50">
+                <p className="text-xs mt-1" style={{ color: `${COLORS.ivory}b3` }}>
+                  No. {quoteNumber || "—"}
+                </p>
+                <p className="text-xs" style={{ color: `${COLORS.ivory}b3` }}>
                   {issueDate ? new Date(issueDate).toLocaleDateString("en-GB") : "—"}
                 </p>
               </div>
               <div
                 className="w-16 h-16 rounded-full flex items-center justify-center text-center shrink-0"
-                style={{ border: `1px solid ${COLORS.sage}`, color: COLORS.sage }}
+                style={{ border: `1px solid ${COLORS.champagne}`, color: COLORS.champagne }}
               >
                 <span className="text-[9px] uppercase tracking-widest leading-tight">
                   Quotation
@@ -503,75 +730,104 @@ export default function QuotationBuilder({ onBack }) {
               </div>
             </div>
 
-            <p className="text-xs uppercase tracking-widest opacity-50 mb-1">Quotation for</p>
-            <p style={{ ...serif, color: COLORS.ink }} className="text-xl italic mb-1">
-              {client.name || "Client name"}
-            </p>
-            <p className="text-xs opacity-60 mb-6">
-              {[client.address, client.location].filter(Boolean).join(", ")}
-              {client.phone ? ` · ${client.phone}` : ""}
-            </p>
+            <div className="px-8 py-8">
+              <SectionLabel>Quotation for</SectionLabel>
+              <p style={{ ...serif, color: COLORS.ink }} className="text-xl italic mb-1">
+                {client.name || "Client name"}
+              </p>
+              <p className="text-xs opacity-60 mb-6">
+                {[client.address, client.location].filter(Boolean).join(", ")}
+                {client.phone ? ` · ${client.phone}` : ""}
+              </p>
 
-            <table className="w-full text-sm mb-6">
-              <thead>
-                <tr className="text-left border-b" style={{ borderColor: `${COLORS.ink}20` }}>
-                  <th className="pb-2 font-medium opacity-60 text-xs uppercase tracking-wide">Event</th>
-                  <th className="pb-2 font-medium opacity-60 text-xs uppercase tracking-wide">Date</th>
-                  <th className="pb-2 font-medium opacity-60 text-xs uppercase tracking-wide">Services</th>
-                </tr>
-              </thead>
-              <tbody>
-                {events.map((evt) => (
-                  <tr key={evt.id} className="border-b" style={{ borderColor: `${COLORS.ink}10` }}>
-                    <td className="py-3 pr-2 align-top">{evt.name || "—"}</td>
-                    <td className="py-3 pr-2 align-top whitespace-nowrap">
-                      {evt.date ? new Date(evt.date).toLocaleDateString("en-GB") : "—"}
-                    </td>
-                    <td className="py-3 align-top">
-                      {evt.serviceIds.length
-                        ? evt.serviceIds
-                            .map((id) => serviceById[id]?.name)
-                            .filter(Boolean)
-                            .join(" & ")
-                        : "—"}
-                    </td>
+              <table className="w-full text-sm mb-6" style={{ borderCollapse: "collapse" }}>
+                <thead>
+                  <tr className="text-left" style={{ borderBottom: `1px solid ${COLORS.champagne}` }}>
+                    <th className="pb-2 font-medium opacity-60 text-xs uppercase tracking-wide">Event</th>
+                    <th className="pb-2 font-medium opacity-60 text-xs uppercase tracking-wide">Date</th>
+                    <th className="pb-2 font-medium opacity-60 text-xs uppercase tracking-wide">Services</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {events.map((evt, i) => (
+                    <tr
+                      key={evt.id}
+                      style={{ backgroundColor: i % 2 ? `${COLORS.blush}40` : "transparent" }}
+                    >
+                      <td className="py-3 pl-2 pr-2 align-top">{eventLabel(evt)}</td>
+                      <td className="py-3 pr-2 align-top whitespace-nowrap">
+                        {evt.date ? new Date(evt.date).toLocaleDateString("en-GB") : "—"}
+                      </td>
+                      <td className="py-3 pr-2 align-top">
+                        {evt.serviceIds.length
+                          ? evt.serviceIds
+                              .map((id) => serviceById[id]?.name)
+                              .filter(Boolean)
+                              .join(" & ")
+                          : "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
 
-            <div className="mb-6">
-              <p className="text-xs uppercase tracking-widest opacity-50 mb-1">Deliverables</p>
-              <p className="text-sm opacity-80">{deliverables}</p>
+              <div className="mb-6">
+                <SectionLabel>Deliverables</SectionLabel>
+                {aggregatedDeliverables.length ? (
+                  <ul className="text-sm opacity-80 list-disc list-inside leading-relaxed">
+                    {aggregatedDeliverables.map((d) => (
+                      <li key={d}>{d}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm opacity-60">—</p>
+                )}
+              </div>
+
+              <div
+                className="flex items-center justify-between px-4 py-4 mb-6 rounded-sm"
+                style={{ backgroundColor: `${COLORS.sage}1f`, border: `1px solid ${COLORS.sage}55` }}
+              >
+                <span style={{ ...serif, color: COLORS.ink }} className="text-lg italic">
+                  Total amount
+                </span>
+                <span style={{ ...serif, color: COLORS.ink }} className="text-2xl italic">
+                  ₹{formatCurrency(total)}/-
+                </span>
+              </div>
+
+              <div className="mb-6">
+                <SectionLabel>Send payments to</SectionLabel>
+                <p className="text-xs opacity-70">UPI: {payment.upi}</p>
+                <p className="text-xs opacity-70">A/C: {payment.account}</p>
+                <p className="text-xs opacity-70">IFSC: {payment.ifsc}</p>
+              </div>
+
+              <div>
+                <SectionLabel>Terms &amp; conditions</SectionLabel>
+                <ul className="flex flex-col gap-2">
+                  {parseTerms(terms).map((t, i) => (
+                    <li key={i} className="text-xs leading-relaxed flex gap-2">
+                      <span style={{ color: COLORS.champagne }} className="shrink-0">
+                        •
+                      </span>
+                      <span style={{ color: COLORS.ink, opacity: 0.75 }}>
+                        {t.label && (
+                          <span className="font-semibold" style={{ opacity: 1 }}>
+                            {t.label}:{" "}
+                          </span>
+                        )}
+                        {t.body}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <p style={{ ...script, color: COLORS.rose }} className="text-center text-xl mt-8">
+                To love and be loved is to feel the sun from both sides.
+              </p>
             </div>
-
-            <div
-              className="flex items-center justify-between py-4 mb-6 border-y"
-              style={{ borderColor: `${COLORS.ink}20` }}
-            >
-              <span style={{ ...serif, color: COLORS.ink }} className="text-lg italic">
-                Total amount
-              </span>
-              <span style={{ ...serif, color: COLORS.ink }} className="text-2xl italic">
-                ₹{formatCurrency(total)}/-
-              </span>
-            </div>
-
-            <div className="mb-6">
-              <p className="text-xs uppercase tracking-widest opacity-50 mb-1">Send payments to</p>
-              <p className="text-xs opacity-70">UPI: {payment.upi}</p>
-              <p className="text-xs opacity-70">A/C: {payment.account}</p>
-              <p className="text-xs opacity-70">IFSC: {payment.ifsc}</p>
-            </div>
-
-            <div>
-              <p className="text-xs uppercase tracking-widest opacity-50 mb-1">Terms &amp; conditions</p>
-              <p className="text-xs opacity-60 whitespace-pre-line leading-relaxed">{terms}</p>
-            </div>
-
-            <p style={{ ...script, color: COLORS.rose }} className="text-center text-xl mt-8">
-              To love and be loved is to feel the sun from both sides.
-            </p>
           </div>
         </div>
       </div>
