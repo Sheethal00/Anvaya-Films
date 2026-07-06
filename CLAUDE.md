@@ -1,19 +1,20 @@
-# CLAUDE.md — Willow & Light Wedding Photography Site
+# CLAUDE.md — Anvaya Films Wedding Photography Site
 
 This file gives Claude Code the context it needs to work in this repo. Keep it
 up to date as the project evolves.
 
 ## Project overview
 
-A one-page wedding photography studio site. Romantic/soft aesthetic: blush,
-champagne gold, sage, and ivory palette; Cormorant Garamond (serif) +
-Jost (sans) + Parisienne (script accent). Signature visual element is the
-portfolio section, styled as a "contact sheet" — a film-strip motif with
-sprocket-hole borders and numbered frames, nodding to analog wedding
-photography.
+A one-page wedding photography studio site for Anvaya Films (Bangalore).
+"Garden Romance" theme: sage green, gold, and ivory palette; Fraunces
+(serif display) + Jost (sans body) + Parisienne (script accent). Signature
+visual element is the portfolio section, styled as a "contact sheet" — a
+film-strip motif with sprocket-hole borders and numbered frames, nodding to
+analog wedding photography.
 
-Current state: fully placeholder. No real studio name, copy, photos, prices,
-or contact details yet — all clearly marked in `src/App.jsx`.
+Current state: branding (name, contact info) is real; portfolio photos,
+about copy, and pricing are still placeholder — all clearly marked in
+`src/App.jsx`.
 
 ## Tech stack
 
@@ -65,14 +66,14 @@ Defined as a `COLORS` object at the top of `src/App.jsx`. Change the site's
 palette by editing these values only — don't hardcode new hex values
 elsewhere.
 
-| Token       | Hex       | Use                                  |
-|-------------|-----------|---------------------------------------|
-| `ivory`     | `#FBF6F0` | Page background                       |
-| `blush`     | `#E8C9C9` | Hero gradient, soft accents           |
-| `champagne` | `#C9A876` | CTAs, borders, highlighted package    |
-| `sage`      | `#9CAF97` | Secondary accent, checkmarks          |
-| `ink`       | `#3A3532` | Primary text, dark sections/footer bg |
-| `rose`      | `#C48B8B` | Script accents, form error text       |
+| Token       | Hex       | Use                                          |
+|-------------|-----------|-----------------------------------------------|
+| `ivory`     | `#F6F5EF` | Page background                              |
+| `blush`     | `#DCE5D4` | Hero gradient, soft accents (soft sage-green) |
+| `champagne` | `#D8B978` | CTAs, borders, highlighted package (gold)     |
+| `sage`      | `#8FA37E` | Secondary accent, checkmarks (mid green)      |
+| `ink`       | `#384030` | Primary text, dark sections/footer bg (deep green) |
+| `rose`      | `#7C8F6F` | Script accents, form error text (muted green) |
 
 Fonts are loaded from Google Fonts via a `useEffect` in `App.jsx` (no
 `<link>` in `index.html`) — search `willow-light-fonts` if you need to

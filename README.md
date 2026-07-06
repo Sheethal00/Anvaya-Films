@@ -1,8 +1,9 @@
-# Willow & Light — Wedding Photography Site
+# Anvaya Films — Wedding Photography Site
 
-A romantic, film-inspired one-page site built with React, Vite, and Tailwind CSS.
-The portfolio section uses a "contact sheet" film-strip motif as its signature
-visual element.
+A romantic, film-inspired one-page site built with React, Vite, and Tailwind CSS,
+using a "Garden Romance" palette (sage green, gold, ivory). The portfolio
+section uses a "contact sheet" film-strip motif as its signature visual
+element.
 
 ## Getting started
 

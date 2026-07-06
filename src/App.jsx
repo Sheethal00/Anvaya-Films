@@ -1,5 +1,5 @@
 /**
- * WILLOW & LIGHT — Wedding Photography Studio Site
+ * ANVAYA FILMS — Wedding Photography Studio Site
  * ---------------------------------------------------
  * HOW TO CUSTOMIZE THIS FILE
  * 1. Studio name / tagline  -> search "STUDIO NAME" and "TAGLINE" below
@@ -25,14 +25,14 @@ import {
   X,
 } from "lucide-react";
 
-// ---------- Design tokens ----------
+// ---------- Design tokens (Garden Romance theme) ----------
 const COLORS = {
-  ivory: "#FBF6F0",
-  blush: "#E8C9C9",
-  champagne: "#C9A876",
-  sage: "#9CAF97",
-  ink: "#3A3532",
-  rose: "#C48B8B",
+  ivory: "#F6F5EF",
+  blush: "#DCE5D4", // soft sage-green (replaces blush pink in this theme)
+  champagne: "#D8B978", // gold accent
+  sage: "#8FA37E", // mid green accent
+  ink: "#384030", // deep botanical green, used as primary text / dark sections
+  rose: "#7C8F6F", // muted green, used for script accents (replaces dusty rose)
 };
 
 const NAV_LINKS = [
@@ -147,7 +147,7 @@ export default function WeddingPhotographySite() {
     link.id = id;
     link.rel = "stylesheet";
     link.href =
-      "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Jost:wght@300;400;500;600&family=Parisienne&display=swap";
+      "https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,500&family=Jost:wght@300;400;500;600&family=Parisienne&display=swap";
     document.head.appendChild(link);
   }, []);
 
@@ -178,7 +178,7 @@ export default function WeddingPhotographySite() {
     setForm({ name: "", email: "", date: "", message: "" });
   };
 
-  const serif = { fontFamily: "'Cormorant Garamond', serif" };
+  const serif = { fontFamily: "'Fraunces', serif" };
   const script = { fontFamily: "'Parisienne', cursive" };
   const sans = { fontFamily: "'Jost', sans-serif" };
 
@@ -198,7 +198,7 @@ export default function WeddingPhotographySite() {
           >
             <Camera size={18} style={{ color: COLORS.champagne }} />
             <span style={{ ...script, color: COLORS.ink }} className="text-2xl leading-none">
-              Willow &amp; Light
+              Anvaya Films
             </span>
           </button>
 
@@ -401,7 +401,7 @@ export default function WeddingPhotographySite() {
             </h2>
             {/* ABOUT TEXT */}
             <p className="opacity-80 leading-relaxed mb-4 text-sm">
-              Willow &amp; Light began with a simple belief: the best wedding photos
+              Anvaya Films began with a simple belief: the best wedding photos
               happen when no one's posing for them. We spend your day close but
               unobtrusive, chasing light and quiet, unscripted moments — the
               squeeze of a hand, a joke shared mid-vow, the last dance no one
@@ -518,19 +518,19 @@ export default function WeddingPhotographySite() {
             <div className="flex flex-col gap-4 text-sm">
               <div className="flex items-center gap-3 opacity-80">
                 <Mail size={16} style={{ color: COLORS.champagne }} />
-                hello@willowandlight.com
+                Anvayafilms@gmail.com
               </div>
               <div className="flex items-center gap-3 opacity-80">
                 <Phone size={16} style={{ color: COLORS.champagne }} />
-                (555) 012-3456
+                +91 7406585997
               </div>
               <div className="flex items-center gap-3 opacity-80">
                 <MapPin size={16} style={{ color: COLORS.champagne }} />
-                Based in your city — available to travel
+                VijayNagar, Bangalore, Karnataka - 560072
               </div>
               <div className="flex items-center gap-3 opacity-80">
                 <Instagram size={16} style={{ color: COLORS.champagne }} />
-                @willowandlightphoto
+                @anvayafilms
               </div>
             </div>
           </div>
@@ -635,11 +635,11 @@ export default function WeddingPhotographySite() {
         <div className="flex items-center justify-center gap-2 mb-3">
           <Camera size={16} style={{ color: COLORS.champagne }} />
           <span style={{ ...script, color: COLORS.ink }} className="text-xl">
-            Willow &amp; Light
+            Anvaya Films
           </span>
         </div>
         <p className="text-xs opacity-50">
-          © {new Date().getFullYear()} Willow &amp; Light Photography. All rights reserved.
+          © {new Date().getFullYear()} Anvaya Films. All rights reserved.
         </p>
       </footer>
     </div>
